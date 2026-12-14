@@ -78,7 +78,7 @@ The validation checks include:
 * Missing dates
 * Price changes greater than ±50%
 
-Suspicious records are sent to a quarantine table instead of being silently removed.
+Suspicious records and all rows sharing a duplicate coin/date key are sent to quarantine instead of being silently removed.
 
 A DQ report is also generated for each pipeline run.
 
@@ -112,12 +112,12 @@ The pipeline is orchestrated using Prefect.
 The flow is divided into:
 
 ```text
-Extract → Validate → Load → Transform → Report
+Extract → Validate → Load → Check analytical views → Report
 ```
 
 The extraction task includes retries for temporary API failures.
 
-The flow is scheduled to run daily.
+The flow can be scheduled daily through a Prefect deployment. SQL views must be installed before running the flow; the flow checks their existence and PostgreSQL evaluates them when queried.
 
 ## Data Quality
 
