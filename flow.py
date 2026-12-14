@@ -142,17 +142,17 @@ def load_task(data):
     
     
 @task(
-    name="Transform",
+    name="Check analytical views",
     retries=3,
     retry_delay_seconds=10
 )
 def transform_task():
 
-    logging.info("TRANSFORM START")
+    logging.info("MART CHECK START")
 
     check_mart_views()
 
-    logging.info("Transform completed.")
+    logging.info("Mart view check completed.")
 
     return True
 

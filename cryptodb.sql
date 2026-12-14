@@ -71,8 +71,8 @@ create view mart.moving_averages as
  select coin_id,
     date,
     price,
-    avg(price) over (partition by coin_id order by date asc rows between 6 preceding and current rows) as moving_avg_7d,
-    avg(price) over (partition by coin_id order by date asc rows between 29 preceding and current rows) as moving_avg_30d
+    case when count(price) over (partition by coin_id order by date::timestamp range between interval '6 days' preceding and current row) = 7 then avg(price) over (partition by coin_id order by date::timestamp range between interval '6 days' preceding and current row) end as moving_avg_7d,
+    case when count(price) over (partition by coin_id order by date::timestamp range between interval '29 days' preceding and current row) = 30 then avg(price) over (partition by coin_id order by date::timestamp range between interval '29 days' preceding and current row) end as moving_avg_30d
 from staging.fact_price;
 
 
@@ -107,10 +107,10 @@ create view mart.volatility_ranking as
     price as latest_price,
     daily_return as latest_return,
     volatility_30d,
-    rank() over (order by volatility_30d desc) as volatility_rank
+    rank() over (order by volatility_30d desc nulls last) as volatility_rank
  from latest
   where (rn = 1)
-  order by volatility_30d desc;
+  order by volatility_30d desc nulls last;
 
 
 alter view mart.volatility_ranking owner to postgres;

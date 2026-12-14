@@ -163,7 +163,8 @@ def validate_data(df, data_type):
         failure_cases = exc.failure_cases
         bad_indices = pd.Series(failure_cases["index"]).dropna().unique()
         schema_failures = df.loc[df.index.isin(bad_indices)].copy()
-        schema_failures["reason"] = "Schema validation failed: " + failure_cases["check"].astype(str).iloc[0] if not failure_cases.empty else "Schema validation failed"
+        reasons = failure_cases.dropna(subset=["index"]).groupby("index")["check"].apply(lambda checks: "; ".join(sorted(set(map(str, checks)))))
+        schema_failures["reason"] = schema_failures.index.map(reasons).map(lambda reason: f"Schema validation failed: {reason}")
 
         logger.warning(
             f"{len(schema_failures)} sətir schema validasiyasından keçmədi "
@@ -178,14 +179,16 @@ def validate_data(df, data_type):
 
     duplicates = check_duplicates(validated_df)
 
+    duplicates = duplicates.copy()
+    duplicates["reason"] = "Duplicate coin_id/date"
+    validated_df = validated_df.loc[~validated_df.index.isin(duplicates.index)].copy()
     gaps = detect_gaps(validated_df)
 
     anomalies = detect_anomaly(validated_df)
 
     valid_df = validated_df[~validated_df.index.isin(anomalies.index)].copy()
 
-    if not schema_failures.empty:
-        anomalies = pd.concat([anomalies, schema_failures], ignore_index=True)
+    anomalies = pd.concat([anomalies, schema_failures, duplicates], ignore_index=True)
 
     if not duplicates.empty:
         logger.warning(f"{len(duplicates)} duplicate sətir tapıldı.")
